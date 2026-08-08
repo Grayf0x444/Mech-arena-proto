@@ -13,9 +13,13 @@ export const KEYBINDS = {
 	grenadeAlt: 'KeyQ',
 	precision: 'ShiftLeft',
 	pause: 'Escape',
+	turnLeft: 'ArrowLeft',
+	turnRight: 'ArrowRight',
+	lookUp: 'ArrowUp',
+	lookDown: 'ArrowDown',
 };
 
-class ButtonState {
+export class ButtonState {
 	constructor(el) {
 		this.el = el;
 		this.keys = new Set();

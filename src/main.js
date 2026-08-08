@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { CursorEdgeAim, PointerLockSource } from './input.js';
+import { KeyboardTurn } from './inputKeyboard.js';
 import { buildArena } from './arena.js';
 import { Player } from './player.js';
 import { BeamGun } from './weapons.js';
@@ -49,22 +49,19 @@ let tracerEndPoint = null;
 let tracerTtl = 0;
 const TRACER_LIFETIME = 0.06;
 
-let activeInput = new CursorEdgeAim(CONFIG.movement.turnRateDegPerSec, 0.6);
+// Doom-style keyboard-only look, swapped in for this test build -- turning
+// is arrow keys, not the mouse. CursorEdgeAim/DragLook/PointerLockSource
+// (input.js) are untouched and ready to swap back in for later milestones.
+const activeInput = new KeyboardTurn();
 activeInput.attach(renderer.domElement);
 
 const startScreen = document.getElementById('startScreen');
 const startButton = document.getElementById('startButton');
 let started = false;
 
-startButton.addEventListener('click', async () => {
+startButton.addEventListener('click', () => {
 	started = true;
 	startScreen.classList.add('hidden');
-	const gotLock = await PointerLockSource.tryEnable(renderer.domElement);
-	if (gotLock) {
-		activeInput.detach();
-		activeInput = new PointerLockSource();
-		activeInput.attach(renderer.domElement);
-	}
 });
 
 window.addEventListener('resize', () => {
