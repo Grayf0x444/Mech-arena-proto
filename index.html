@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+	<title>Mech Arena</title>
+	<link rel="stylesheet" href="./css/hud.css" />
+	<style>
+		html, body { margin: 0; padding: 0; overflow: hidden; background: #05080a; height: 100%; }
+		#scene { position: fixed; inset: 0; display: block; }
+
+		#startScreen {
+			position: fixed; inset: 0;
+			display: flex; flex-direction: column; align-items: center; justify-content: center;
+			background: radial-gradient(ellipse at center, rgba(10,16,18,0.75), rgba(2,4,5,0.95));
+			font-family: 'Courier New', Consolas, monospace;
+			color: #1fe0ff;
+			text-align: center;
+			z-index: 10;
+		}
+		#startScreen h1 { font-size: 2.4rem; letter-spacing: 0.3em; margin: 0 0 0.5rem; }
+		#startScreen p { opacity: 0.7; max-width: 32rem; line-height: 1.6; font-size: 0.85rem; }
+		#startScreen button {
+			margin-top: 2rem; padding: 0.8em 2.4em;
+			background: transparent; color: #1fe0ff;
+			border: 1px solid #1fe0ff; font-family: inherit; font-size: 1rem;
+			letter-spacing: 0.2em; cursor: pointer;
+		}
+		#startScreen button:hover { background: rgba(31,224,255,0.12); }
+		#startScreen.hidden { display: none; }
+	</style>
+</head>
+<body>
+	<canvas id="scene"></canvas>
+	<div id="hud"></div>
+
+	<div id="startScreen">
+		<h1>MECH ARENA</h1>
+		<p>
+			TESTBED 01 &mdash; movement + boost + beam gun feel test.<br />
+			WASD move &middot; hold SPACE to boost &middot; hold LMB to fire the beam gun.<br />
+			Move the cursor to the screen edge to turn. No jump: verticality comes from ramps.
+		</p>
+		<button id="startButton">ENTER ARENA</button>
+	</div>
+
+	<script type="importmap">
+	{
+		"imports": {
+			"three": "./lib/three.module.js"
+		}
+	}
+	</script>
+	<script type="module" src="./src/main.js"></script>
+</body>
+</html>
