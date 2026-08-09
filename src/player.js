@@ -28,6 +28,13 @@ export class Player {
 
 		this.spawnProtection = 0;
 
+		// Live diagnostics for the debug overlay -- not simulation state.
+		this.debug = {
+			frictionRan: false, frictionMag: 0,
+			accelRan: false, accelMag: 0,
+			collisionCorrection: { x: 0, z: 0, mag: 0 },
+		};
+
 		if (spawnPoint) this.respawnAt(spawnPoint);
 	}
 
@@ -78,6 +85,11 @@ export class Player {
 		}
 	}
 
+	// Quake ground-move: friction runs first and scales with current speed
+	// (so it's near-zero from a standstill, never a flat brake fighting the
+	// first press), then acceleration fills only the remaining deficit toward
+	// maxSpeed (so it tapers near top speed instead of fighting a clamp).
+	// Momentum stays in world space -- turning doesn't rotate existing velocity.
 	_updateVelocity(dt, input) {
 		const m = CONFIG.movement, b = CONFIG.boost;
 		const yawRad = this.yawDeg * DEG2RAD;
@@ -85,22 +97,41 @@ export class Player {
 		const right = { x: Math.cos(yawRad), z: Math.sin(yawRad) };
 
 		const mv = input.moveVector;
-		const wishX = forward.x * mv.y + right.x * mv.x;
-		const wishZ = forward.z * mv.y + right.z * mv.x;
+		let wishX = forward.x * mv.y + right.x * mv.x;
+		let wishZ = forward.z * mv.y + right.z * mv.x;
+		const wishLen = Math.hypot(wishX, wishZ);
+		if (wishLen > 0) { wishX /= wishLen; wishZ /= wishLen; }
 
-		const targetSpeed = this.isBoosting ? b.speed : m.walkSpeed;
-		const targetVX = wishX * targetSpeed;
-		const targetVZ = wishZ * targetSpeed;
+		const maxSpeed = this.isBoosting ? b.speed : m.walkSpeed;
+		const frictionRate = this.isBoosting ? b.frictionRate : m.frictionRate;
 
-		const currentSpeed = Math.hypot(this.velocity.x, this.velocity.z);
-		let rate;
-		if (this.isBoosting) rate = b.speed / b.lerpTime;
-		else if (currentSpeed > targetSpeed) rate = m.friction;
-		else rate = m.acceleration;
+		const speed = Math.hypot(this.velocity.x, this.velocity.z);
+		let frictionMag = 0;
+		if (speed > 0) {
+			const control = Math.max(speed, m.stopSpeed);
+			const drop = control * frictionRate * dt;
+			const newSpeed = Math.max(speed - drop, 0);
+			frictionMag = speed - newSpeed;
+			const scale = newSpeed / speed;
+			this.velocity.x *= scale;
+			this.velocity.z *= scale;
+		}
 
-		const maxDelta = rate * dt;
-		this.velocity.x = moveToward(this.velocity.x, targetVX, maxDelta);
-		this.velocity.z = moveToward(this.velocity.z, targetVZ, maxDelta);
+		let accelMag = 0;
+		if (wishLen > 0) {
+			const currentSpeed = this.velocity.x * wishX + this.velocity.z * wishZ;
+			const addSpeed = maxSpeed - currentSpeed;
+			if (addSpeed > 0) {
+				accelMag = Math.min(m.accelMultiplier * maxSpeed * dt, addSpeed);
+				this.velocity.x += wishX * accelMag;
+				this.velocity.z += wishZ * accelMag;
+			}
+		}
+
+		this.debug.frictionRan = frictionMag > 0;
+		this.debug.frictionMag = frictionMag;
+		this.debug.accelRan = accelMag > 0;
+		this.debug.accelMag = accelMag;
 	}
 
 	update(dt, input, arena) {
@@ -114,16 +145,29 @@ export class Player {
 		const nextX = this.position.x + this.velocity.x * dt;
 		const nextZ = this.position.z + this.velocity.z * dt;
 		const resolved = resolveCollision(nextX, nextZ, this.radius, arena.colliders);
+
+		// Clip velocity against whatever the resolver pushed us out of, so a
+		// wall only cancels the into-wall component (a slide) instead of
+		// silently fighting the same overlap again next tick.
+		const correctionX = resolved.x - nextX;
+		const correctionZ = resolved.z - nextZ;
+		const correctionMag = Math.hypot(correctionX, correctionZ);
+		this.debug.collisionCorrection.x = correctionX;
+		this.debug.collisionCorrection.z = correctionZ;
+		this.debug.collisionCorrection.mag = correctionMag;
+		if (correctionMag > 1e-6) {
+			const nx = correctionX / correctionMag, nz = correctionZ / correctionMag;
+			const into = this.velocity.x * nx + this.velocity.z * nz;
+			if (into < 0) {
+				this.velocity.x -= into * nx;
+				this.velocity.z -= into * nz;
+			}
+		}
+
 		this.position.x = resolved.x;
 		this.position.z = resolved.z;
 		this.position.y = getGroundHeight(this.position.x, this.position.z, arena.groundRegions);
 	}
-}
-
-function moveToward(current, target, maxDelta) {
-	const diff = target - current;
-	if (Math.abs(diff) <= maxDelta) return target;
-	return current + Math.sign(diff) * maxDelta;
 }
 
 function clamp(v, min, max) {
