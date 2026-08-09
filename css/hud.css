@@ -10,8 +10,9 @@
 }
 
 #hud {
+	/* left/top/width/height are set inline by main.js each resize, to stay
+	   aligned with the letterboxed 16:9 canvas rather than the full window. */
 	position: fixed;
-	inset: 0;
 	pointer-events: none;
 	font-family: var(--mono);
 	color: var(--accent);

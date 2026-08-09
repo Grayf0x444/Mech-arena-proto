@@ -10,7 +10,9 @@
 			margin: 0; padding: 0; overflow: hidden; background: #05080a; height: 100%;
 			touch-action: none; overscroll-behavior: none;
 		}
-		#scene { position: fixed; inset: 0; display: block; touch-action: none; }
+		/* left/top/width/height set inline by main.js -- canvas is letterboxed
+		   to a fixed 16:9 rect regardless of device/window aspect ratio. */
+		#scene { position: fixed; display: block; touch-action: none; background: #000; }
 
 		#startScreen {
 			position: fixed; inset: 0;
