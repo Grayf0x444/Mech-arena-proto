@@ -2,12 +2,18 @@
 // Game logic only ever reads poll() -> { lookDelta:{x,y} (deg), moveVector:{x,y}, buttons:{} }.
 // It must never branch on which source is active.
 
+// No mouse exists on the target device -- every action, fire included, is a
+// physical key. KEYBINDS values are the full set of codes ButtonState will
+// preventDefault() on, so a WebView never intercepts them to scroll/zoom.
 export const KEYBINDS = {
 	forward: 'KeyW',
 	back: 'KeyS',
 	left: 'KeyA',
 	right: 'KeyD',
 	boost: 'Space',
+	fire: 'ControlLeft',
+	fireAlt1: 'ControlRight',
+	fireAlt2: 'KeyZ',
 	saber: 'KeyF',
 	grenade: 'KeyG',
 	grenadeAlt: 'KeyQ',
@@ -19,17 +25,28 @@ export const KEYBINDS = {
 	lookDown: 'ArrowDown',
 };
 
+const BOUND_CODES = new Set(Object.values(KEYBINDS));
+
 export class ButtonState {
 	constructor(el) {
 		this.el = el;
 		this.keys = new Set();
 		this.mouse = new Set();
-		this._onKeyDown = (e) => this.keys.add(e.code);
-		this._onKeyUp = (e) => this.keys.delete(e.code);
+		this._onKeyDown = (e) => {
+			if (BOUND_CODES.has(e.code)) e.preventDefault();
+			this.keys.add(e.code);
+		};
+		this._onKeyUp = (e) => {
+			if (BOUND_CODES.has(e.code)) e.preventDefault();
+			this.keys.delete(e.code);
+		};
 		this._onMouseDown = (e) => this.mouse.add(e.button);
 		this._onMouseUp = (e) => this.mouse.delete(e.button);
 		this._onContextMenu = (e) => e.preventDefault();
-		this._onBlur = () => { this.keys.clear(); this.mouse.clear(); };
+		// Both blur (alt-tab / app switch) and visibilitychange (WebView tab
+		// backgrounding, which doesn't always fire blur) must clear held keys,
+		// or a key-up swallowed while unfocused leaves a phantom force applied.
+		this._onClear = () => { this.keys.clear(); this.mouse.clear(); };
 	}
 
 	attach() {
@@ -38,7 +55,8 @@ export class ButtonState {
 		this.el.addEventListener('mousedown', this._onMouseDown);
 		window.addEventListener('mouseup', this._onMouseUp);
 		this.el.addEventListener('contextmenu', this._onContextMenu);
-		window.addEventListener('blur', this._onBlur);
+		window.addEventListener('blur', this._onClear);
+		document.addEventListener('visibilitychange', this._onClear);
 	}
 
 	detach() {
@@ -47,7 +65,8 @@ export class ButtonState {
 		this.el.removeEventListener('mousedown', this._onMouseDown);
 		window.removeEventListener('mouseup', this._onMouseUp);
 		this.el.removeEventListener('contextmenu', this._onContextMenu);
-		window.removeEventListener('blur', this._onBlur);
+		window.removeEventListener('blur', this._onClear);
+		document.removeEventListener('visibilitychange', this._onClear);
 	}
 
 	moveVector() {
@@ -63,9 +82,8 @@ export class ButtonState {
 
 	buttons() {
 		return {
-			beamGun: this.mouse.has(0),
-			cannon: this.mouse.has(2),
-			saber: this.keys.has(KEYBINDS.saber) || this.mouse.has(1),
+			beamGun: this.keys.has(KEYBINDS.fire) || this.keys.has(KEYBINDS.fireAlt1) || this.keys.has(KEYBINDS.fireAlt2),
+			saber: this.keys.has(KEYBINDS.saber),
 			grenade: this.keys.has(KEYBINDS.grenade) || this.keys.has(KEYBINDS.grenadeAlt),
 			boost: this.keys.has(KEYBINDS.boost),
 			precision: this.keys.has(KEYBINDS.precision),

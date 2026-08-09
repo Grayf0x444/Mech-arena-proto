@@ -16,17 +16,28 @@ export const CONFIG = {
 		spawnProtection: 2.0,
 	},
 
+	// Quake-style ground move: friction runs first and scales with current
+	// speed (never a flat brake), then acceleration only fills the remaining
+	// deficit toward maxSpeed. See player.js. accelMultiplier/frictionRate
+	// are rates, not m/s^2 -- do not treat them as the old linear model's
+	// constants, the units changed on purpose.
 	movement: {
-		walkSpeed: 7.0,
-		acceleration: 40,
-		friction: 30,
+		walkSpeed: 7.0, // = MAX_SPEED
+		accelMultiplier: 10.0, // ACCEL: dimensionless, scales maxSpeed per second
+		frictionRate: 6.0, // FRICTION: 1/s, proportional braking
+		stopSpeed: 1.5, // STOP_SPEED: floor so friction can't asymptote forever
 		stepHeight: 0.4,
 		maxSlopeDeg: 40,
-		turnRateDegPerSec: 120,
+		turnRateDegPerSec: 120, // TURN_RATE
+		turnRampTime: 0.12, // TURN_RAMP: ramp-in from turnRampStartMult to full rate
+		turnRampStartMult: 0.5, // Doom's first-tic-of-a-turn is half rate
+		turnBoostMultiplier: 1.6, // turn faster while boosting, like Doom's run-turn
+		turnPrecisionMultiplier: 1 / 3, // Shift-held fine aim
 	},
 
 	boost: {
-		speed: 18.0,
+		speed: 18.0, // = BOOST_SPEED
+		frictionRate: 4.0, // BOOST_FRICTION: lower than ground friction = more glide
 		capacity: 100,
 		drainRate: 40, // units/s
 		refillRate: 20, // units/s
@@ -113,6 +124,18 @@ export const CONFIG = {
 	sim: {
 		fixedTimestep: 1 / 60,
 		maxDevicePixelRatio: 1.5,
+		dtMax: 0.05, // DT_MAX: clamp on accumulated frame time, not the fixed tick itself
+	},
+
+	camera: {
+		aspect: 16 / 9, // canvas is letterboxed to this regardless of device orientation
+		targetHFovDeg: 95, // vertical FOV is derived from this so peripheral flow stays readable in portrait
+		bobFrequencyHz: 1.8,
+		bobAmplitude: 0.035, // m, at walk speed; scales with current speed
+		bobMinSpeed: 1.0, // m/s, below this bob is fully off
+		boostFovKickDeg: 8,
+		boostFovKickInTime: 0.15, // s
+		boostFovKickOutTime: 0.25, // s
 	},
 
 };
