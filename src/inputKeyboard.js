@@ -1,16 +1,19 @@
 // Classic-Doom-style input: turning is done with the keyboard (arrow keys),
-// not the mouse. Movement stays on WASD, firing stays on mouse buttons --
-// only "look" moves from cursor position to held keys. Useful as a quick,
-// zero-dependency way to test the game on hardware with a flaky/no mouse.
+// not the mouse. Movement stays on WASD, firing stays on Ctrl/Z -- there is
+// no mouse on the target device at all.
 
 import { InputSource, ButtonState, KEYBINDS } from './input.js';
 import { CONFIG } from './config.js';
 
 export class KeyboardTurn extends InputSource {
-	constructor(turnRateDegPerSec = CONFIG.movement.turnRateDegPerSec, precisionMult = 0.35) {
+	constructor(cfg = CONFIG.movement) {
 		super();
-		this.turnRate = turnRateDegPerSec;
-		this.precisionMult = precisionMult;
+		this.turnRate = cfg.turnRateDegPerSec;
+		this.rampTime = cfg.turnRampTime;
+		this.rampStartMult = cfg.turnRampStartMult;
+		this.boostMult = cfg.turnBoostMultiplier;
+		this.precisionMult = cfg.turnPrecisionMultiplier;
+		this.turnHeldTime = 0;
 	}
 
 	attach(el) {
@@ -23,9 +26,26 @@ export class KeyboardTurn extends InputSource {
 		this.buttonState.detach();
 	}
 
+	// Doom ramps the first tic of a turn to half rate before jumping to full
+	// rate -- that ramp-in is what keeps keyboard turning from feeling twitchy.
+	// It also doubles turn rate while running; we scale it up while boosting
+	// for the same reason: without it, boosting keyboard-only feels unsteerable.
+	_turnMultiplier(dt, keys) {
+		const turningNow = keys.has(KEYBINDS.turnLeft) || keys.has(KEYBINDS.turnRight)
+			|| keys.has(KEYBINDS.lookUp) || keys.has(KEYBINDS.lookDown);
+
+		this.turnHeldTime = turningNow ? this.turnHeldTime + dt : 0;
+		const rampT = this.rampTime > 0 ? Math.min(this.turnHeldTime / this.rampTime, 1) : 1;
+		let mult = this.rampStartMult + (1 - this.rampStartMult) * rampT;
+
+		if (keys.has(KEYBINDS.precision)) mult *= this.precisionMult;
+		if (keys.has(KEYBINDS.boost)) mult *= this.boostMult;
+		return mult;
+	}
+
 	poll(dt) {
 		const keys = this.buttonState.keys;
-		const rate = this.turnRate * (keys.has(KEYBINDS.precision) ? this.precisionMult : 1) * dt;
+		const rate = this.turnRate * this._turnMultiplier(dt, keys) * dt;
 
 		let yaw = 0, pitch = 0;
 		if (keys.has(KEYBINDS.turnRight)) yaw += rate;
