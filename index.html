@@ -6,8 +6,11 @@
 	<title>Mech Arena</title>
 	<link rel="stylesheet" href="./css/hud.css" />
 	<style>
-		html, body { margin: 0; padding: 0; overflow: hidden; background: #05080a; height: 100%; }
-		#scene { position: fixed; inset: 0; display: block; }
+		html, body {
+			margin: 0; padding: 0; overflow: hidden; background: #05080a; height: 100%;
+			touch-action: none; overscroll-behavior: none;
+		}
+		#scene { position: fixed; inset: 0; display: block; touch-action: none; }
 
 		#startScreen {
 			position: fixed; inset: 0;
@@ -37,9 +40,9 @@
 	<div id="startScreen">
 		<h1>MECH ARENA</h1>
 		<p>
-			TESTBED 01 &mdash; movement + boost + beam gun feel test.<br />
-			WASD move &middot; ARROW KEYS turn/look &middot; hold SPACE to boost &middot; hold LMB to fire.<br />
-			Hold SHIFT while turning to aim slower/finer. No jump: verticality comes from ramps.
+			TESTBED 01 &mdash; movement + boost + beam gun feel test. Keyboard only, no mouse.<br />
+			WASD move &middot; ARROW KEYS turn/look &middot; hold SPACE to boost &middot; hold CTRL or Z to fire.<br />
+			Hold SHIFT while turning to aim slower/finer. Backtick (&#96;) opens the debug/tuning overlay.
 		</p>
 		<button id="startButton">ENTER ARENA</button>
 	</div>
